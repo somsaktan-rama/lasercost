@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบประเมินค่ารักษาพยาบาล 1.02</title>
+    <title>ระบบประเมินค่ารักษาพยาบาล 1.03</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -25,15 +25,39 @@
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        /* ซ่อนลูกศรขึ้นลงในช่อง input type number สำหรับบาง Browser */
         input[type="number"]::-webkit-inner-spin-button, 
         input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         input[type="number"] { -moz-appearance: textfield; }
         
+        /* แก้ไขระบบการพิมพ์ (PDF / Print) */
         @media print {
             .no-print { display: none !important; }
-            body { background: white !important; }
-            .print-modal { position: absolute; left: 0; top: 0; margin: 0; padding: 0; width: 100%; box-shadow: none; }
+            body { background: white !important; margin: 0; padding: 0; }
+            
+            /* ซ่อนหน้าเว็บปกติเวลาพิมพ์ */
+            #mainView, #loginView, #lineBindView, header { display: none !important; }
+            
+            /* บังคับแสดง Modal แบบเต็มหน้ากระดาษ (ลบพื้นหลังดำ เอา scrollbar ออก) */
+            #printModal {
+                position: static !important;
+                display: block !important;
+                background: white !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            .print-modal {
+                position: static !important;
+                box-shadow: none !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                border: none !important;
+            }
+            #printArea {
+                padding: 0 !important;
+                overflow: visible !important;
+                height: auto !important;
+            }
         }
     </style>
 </head>
@@ -52,7 +76,7 @@
             <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">RamaID</label>
-                    <input type="text" id="loginRamaId" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition">
+                    <input type="number" id="loginRamaId" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">รหัสผ่าน</label>
@@ -111,7 +135,6 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div class="lg:col-span-1">
                                 <label class="block text-xs font-medium text-slate-500 mb-1">ประเภทบริการ</label>
-                                <!-- ตั้งค่าเริ่มต้นเป็น premium -->
                                 <select id="serviceType" onchange="handleServiceTypeChange()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-lg focus:ring-teal-500 focus:border-teal-500 p-2 outline-none cursor-pointer font-semibold">
                                     <option value="ในเวลา">ในเวลา</option>
                                     <option value="นอกเวลา">นอกเวลา</option>
@@ -235,8 +258,8 @@
         </div>
     </div>
 
-    <!-- Modal: Print/Export -->
-    <div id="printModal" class="fixed inset-0 bg-slate-900/60 flex justify-center items-start pt-10 z-50 hidden no-print overflow-y-auto">
+    <!-- Modal: Print/Export (เอาคลาส no-print ออกจาก wrapper ตรงนี้) -->
+    <div id="printModal" class="fixed inset-0 bg-slate-900/60 flex justify-center items-start pt-10 z-50 hidden overflow-y-auto">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl flex flex-col mb-10 m-4 print-modal">
             <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center no-print rounded-t-xl">
                 <h3 class="text-lg font-bold flex items-center gap-2"><i data-lucide="file-text"></i> ใบสรุปค่ารักษาพยาบาล</h3>
@@ -393,7 +416,6 @@
             if (result && result.status === 'success') {
                 priceMaster = result.data; 
                 
-                // ตั้งค่าเริ่มต้นแพทย์เป็น Maximum ของประเภทบริการปัจจุบัน (Premium)
                 const docDbItem = priceMaster.find(i => String(i.CategoryID) === 'cat-2');
                 if (docDbItem) {
                     selectedItems['docFee'] = { 
@@ -446,7 +468,6 @@
                 selectedItems['hospFee'].price = currentHospFee;
             }
             
-            // อัปเดตราคาไอเท็มทั้งหมดในตะกร้าให้เป็นไปตาม Type ใหม่
             Object.keys(selectedItems).forEach(key => {
                 const sel = selectedItems[key];
                 if (!sel.isCustom && key !== 'hospFee' && key !== 'docFee') {
@@ -521,7 +542,6 @@
                         <div class="p-3 border-t border-slate-100">
                 `;
 
-                // Render Selected Items
                 if (selectedInCat.length > 0) {
                     html += `<div class="space-y-2 mb-4">`;
                     selectedInCat.forEach(sel => {
@@ -545,7 +565,6 @@
                     html += `</div>`;
                 }
 
-                // Dropdown to Add New Item (แสดง ItemCode + ItemName)
                 html += `
                     <div class="flex flex-col sm:flex-row gap-2">
                         <select id="select-${cat.id}" class="flex-grow bg-white border border-slate-300 text-slate-700 text-sm rounded-lg p-2 outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
@@ -562,7 +581,6 @@
                     html += `<div class="mt-2 text-right"><button onclick="openCustomItemModal('${cat.id}')" class="text-xs text-teal-600 font-medium hover:underline flex items-center justify-end gap-1 ml-auto"><i data-lucide="edit-3" class="w-3 h-3"></i>เพิ่มรายการนอกตาราง</button></div>`;
                 }
 
-                // Free Text (Note) เฉพาะสำหรับหมวด 7
                 if (cat.id === 'cat-7') {
                     html += `
                         <div class="mt-3 pt-3 border-t border-slate-100">
@@ -615,13 +633,12 @@
             const itemCode = selectEl.value;
             if (!itemCode) return;
             
-            // ใช้ String() เพื่อป้องกันบั๊ก Data Type ไม่ตรงกันจาก Google Sheets (กรณี ItemCode เป็นตัวเลขเพียวๆ)
             const item = priceMaster.find(i => String(i.ItemCode) === String(itemCode));
             if (item) {
                 const price = getPriceByType(item);
                 const displayName = `[${item.ItemCode}] ${item.ItemName}`;
                 updateQty(itemCode, displayName, price, 1, false);
-                selectEl.value = ''; // Reset
+                selectEl.value = ''; 
             }
         }
 
@@ -755,7 +772,6 @@
 
             const total = Object.values(selectedItems).reduce((sum, item) => sum + (item.price * item.qty), 0);
             
-            // รวม Note ทั่วไป และ Free text ของหมวด 7 เข้าด้วยกัน
             const fullNote = note + (cat7NoteText ? ` | [หมวด 7]: ${cat7NoteText}` : '');
             
             const payload = {
@@ -827,7 +843,6 @@
             document.getElementById('serviceType').value = record.ServiceType;
             currentServiceType = record.ServiceType;
             
-            // แยกข้อมูล Note ทั่วไป และ Free text หมวด 7 ออกจากกัน
             let rawNote = record.Notes || '';
             if(rawNote.includes(' | [หมวด 7]: ')) {
                 const parts = rawNote.split(' | [หมวด 7]: ');
