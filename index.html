@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบประเมินค่ารักษาพยาบาล 1.03</title>
+    <title>ระบบประเมินค่ารักษาพยาบาล 1.04</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -25,19 +25,16 @@
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* ซ่อนลูกศรขึ้นลงในช่อง input type number */
         input[type="number"]::-webkit-inner-spin-button, 
         input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         input[type="number"] { -moz-appearance: textfield; }
         
-        /* แก้ไขระบบการพิมพ์ (PDF / Print) */
         @media print {
             .no-print { display: none !important; }
             body { background: white !important; margin: 0; padding: 0; }
-            
-            /* ซ่อนหน้าเว็บปกติเวลาพิมพ์ */
             #mainView, #loginView, #lineBindView, header { display: none !important; }
-            
-            /* บังคับแสดง Modal แบบเต็มหน้ากระดาษ (ลบพื้นหลังดำ เอา scrollbar ออก) */
             #printModal {
                 position: static !important;
                 display: block !important;
@@ -76,7 +73,8 @@
             <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">RamaID</label>
-                    <input type="number" id="loginRamaId" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition">
+                    <!-- ปรับเป็น type="number" เพื่อบังคับให้กรอกได้แค่ตัวเลข -->
+                    <input type="number" id="loginRamaId" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition appearance-none" inputmode="numeric">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">รหัสผ่าน</label>
@@ -258,7 +256,7 @@
         </div>
     </div>
 
-    <!-- Modal: Print/Export (เอาคลาส no-print ออกจาก wrapper ตรงนี้) -->
+    <!-- Modal: Print/Export -->
     <div id="printModal" class="fixed inset-0 bg-slate-900/60 flex justify-center items-start pt-10 z-50 hidden overflow-y-auto">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl flex flex-col mb-10 m-4 print-modal">
             <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center no-print rounded-t-xl">
@@ -315,7 +313,7 @@
         let selectedItems = {}; 
         let priceMaster = []; 
         let historyData = [];
-        let cat7NoteText = ''; // เก็บ Note ของหมวด 7
+        let cat7NoteText = ''; 
 
         async function callAPI(payload) {
             try {
@@ -754,6 +752,7 @@
             updateSummary();
         }
 
+        // ==================== ระบบบันทึกและบันทึกทับ (Overwrite Flow) ====================
         async function savePatientRecord() {
             const hn = document.getElementById('patientHN').value.trim();
             const name = document.getElementById('patientName').value.trim();
@@ -768,10 +767,34 @@
                 return;
             }
 
+            Swal.fire({ title: 'กำลังตรวจสอบประวัติ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            // เช็คก่อนว่ามี HN นี้ในระบบหรือยัง
+            const historyCheck = await callAPI({ action: 'getHistoryByHN', HN: hn });
+            let isOverwrite = false;
+
+            if (historyCheck && historyCheck.status === 'success' && historyCheck.data.length > 0) {
+                Swal.close();
+                const confirm = await Swal.fire({
+                    title: 'พบประวัติ HN นี้ในระบบ',
+                    text: "ต้องการบันทึกทับข้อมูลเดิมหรือไม่?",
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#0d9488',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'บันทึกทับ',
+                    cancelButtonText: 'ยกเลิก'
+                });
+
+                if (!confirm.isConfirmed) {
+                    return; // ยกเลิกการเซฟ
+                }
+                isOverwrite = true;
+            }
+
             Swal.fire({ title: 'กำลังบันทึกข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
             const total = Object.values(selectedItems).reduce((sum, item) => sum + (item.price * item.qty), 0);
-            
             const fullNote = note + (cat7NoteText ? ` | [หมวด 7]: ${cat7NoteText}` : '');
             
             const payload = {
@@ -782,7 +805,8 @@
                 SelectedItemsJSON: JSON.stringify(selectedItems),
                 TotalAmount: total,
                 SavedByStaff: currentUser.RamaID,
-                Notes: fullNote
+                Notes: fullNote,
+                overwrite: isOverwrite // ส่ง Flag overwrite ไปให้ Backend
             };
 
             const result = await callAPI(payload);
@@ -864,7 +888,7 @@
             updateSummary();
             
             Swal.fire({
-                icon: 'info', title: 'ดึงข้อมูลสำเร็จ', text: 'คุณสามารถปรับปรุงและกดบันทึกเพื่อสร้าง Record ใหม่ได้', timer: 2500, showConfirmButton: false
+                icon: 'info', title: 'ดึงข้อมูลสำเร็จ', text: 'คุณสามารถปรับปรุงและกดบันทึกข้อมูลได้', timer: 2500, showConfirmButton: false
             });
         }
 
