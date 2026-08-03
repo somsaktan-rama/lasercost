@@ -20,7 +20,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
-        body { font-family: 'Prompt', sans-serif; background-color: #f8fafc; }
+        body { font-family: 'Prompt', sans-serif; }
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
@@ -32,7 +32,8 @@
         }
     </style>
 </head>
-<body class="text-slate-800 antialiased h-screen flex flex-col overflow-hidden">
+<!-- ปรับให้ Scroll ได้ทั้งหน้า (ลบ h-screen overflow-hidden ออก เปลี่ยนเป็น min-h-screen) -->
+<body class="text-slate-800 antialiased min-h-screen flex flex-col bg-slate-50">
 
     <!-- ==================== 1. Login View ==================== -->
     <div id="loginView" class="fixed inset-0 bg-slate-100 flex items-center justify-center z-50">
@@ -60,14 +61,14 @@
         </div>
     </div>
 
-    <!-- ==================== 2. LINE Binding View (Onboarding) ==================== -->
+    <!-- ==================== 2. LINE Binding View ==================== -->
     <div id="lineBindView" class="fixed inset-0 bg-slate-100 flex items-center justify-center z-40 hidden">
         <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200 text-center">
             <div class="bg-green-500 text-white w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
                 <i data-lucide="message-circle" class="w-8 h-8"></i>
             </div>
             <h2 class="text-2xl font-bold text-slate-800">เชื่อมต่อบัญชี LINE</h2>
-            <p class="text-slate-500 text-sm mt-2 mb-6">กรุณาผูกบัญชี LINE (LINE UID) ของคุณเพื่อเปิดใช้งานการแจ้งเตือนและการเข้าถึงแบบรวดเร็วในครั้งต่อไป</p>
+            <p class="text-slate-500 text-sm mt-2 mb-6">กรุณาผูกบัญชี LINE (LINE UID) เพื่อเปิดใช้งานการแจ้งเตือนและการเข้าถึงแบบรวดเร็ว</p>
             
             <div class="space-y-3">
                 <button onclick="bindLineAccount()" class="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-2.5 rounded-xl shadow-md transition flex items-center justify-center gap-2">
@@ -81,16 +82,16 @@
     </div>
 
     <!-- ==================== 3. Main Application View ==================== -->
-    <div id="mainView" class="hidden flex-col h-full">
+    <div id="mainView" class="hidden flex-col flex-grow">
         <!-- Navbar -->
-        <header class="bg-slate-900 text-white shadow-md no-print shrink-0">
+        <header class="bg-slate-900 text-white shadow-md no-print sticky top-0 z-30">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
                 <div class="flex items-center gap-3">
                     <i data-lucide="calculator" class="text-teal-400"></i>
                     <h1 class="text-lg font-bold tracking-wide">ระบบประเมินค่ารักษา</h1>
                 </div>
                 <div class="flex items-center gap-4">
-                    <span id="displayStaffName" class="text-sm text-slate-300 hidden sm:block"></span>
+                    <span id="displayStaffName" class="text-sm text-slate-300 hidden sm:block font-medium"></span>
                     <button onclick="openChangePasswordModal()" class="text-sm text-teal-400 hover:text-teal-300 flex items-center gap-1">
                         <i data-lucide="key" class="w-4 h-4"></i> <span class="hidden sm:inline">เปลี่ยนรหัส</span>
                     </button>
@@ -102,129 +103,126 @@
         </header>
 
         <!-- Navigation Tabs -->
-        <div class="bg-white border-b border-slate-200 no-print shrink-0">
+        <div class="bg-white border-b border-slate-200 no-print">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-6">
-                <button onclick="switchTab('calculator')" id="tab-calculator" class="py-3 border-b-2 border-teal-600 text-teal-700 font-semibold flex items-center gap-2">
+                <button onclick="switchTab('calculator')" id="tab-calculator" class="py-3 border-b-2 border-teal-600 text-teal-700 font-semibold flex items-center gap-2 transition">
                     <i data-lucide="file-plus" class="w-4 h-4"></i> คำนวณประเมินราคา
                 </button>
-                <button onclick="switchTab('history')" id="tab-history" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium flex items-center gap-2">
+                <button onclick="switchTab('history')" id="tab-history" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium flex items-center gap-2 transition">
                     <i data-lucide="history" class="w-4 h-4"></i> ค้นหาประวัติ
                 </button>
             </div>
         </div>
 
-        <!-- Main Content Scrollable Area -->
-        <main class="flex-grow overflow-auto bg-slate-50">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Main Content (Scrollable naturally with body) -->
+        <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full">
+            
+            <!-- TAB 1: Calculator -->
+            <div id="view-calculator" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 
-                <!-- TAB 1: Calculator -->
-                <div id="view-calculator" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Left: Patient Info & Categories -->
+                <div class="lg:col-span-8 space-y-4 no-print">
                     
-                    <!-- Left: Patient Info & Categories -->
-                    <div class="lg:col-span-8 space-y-4 no-print">
-                        
-                        <!-- Patient Info Form -->
-                        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <div class="lg:col-span-1">
-                                    <label class="block text-xs font-medium text-slate-500 mb-1">ประเภทบริการ</label>
-                                    <select id="serviceType" onchange="handleServiceTypeChange()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-lg focus:ring-teal-500 focus:border-teal-500 p-2 outline-none cursor-pointer font-semibold">
-                                        <option value="ในเวลา">ในเวลา</option>
-                                        <option value="นอกเวลา">นอกเวลา</option>
-                                        <option value="premium">Premium</option>
-                                        <option value="ต่างชาติ">ต่างชาติ</option>
-                                    </select>
-                                </div>
-                                <div class="lg:col-span-1">
-                                    <label class="block text-xs font-medium text-slate-500 mb-1">HN ผู้ป่วย <span class="text-red-500">*</span></label>
-                                    <input type="text" id="patientHN" placeholder="ระบุ HN" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-1 focus:ring-teal-500 outline-none">
-                                </div>
-                                <div class="lg:col-span-2">
-                                    <label class="block text-xs font-medium text-slate-500 mb-1">ชื่อ-นามสกุล</label>
-                                    <input type="text" id="patientName" placeholder="ระบุชื่อผู้ป่วย" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-1 focus:ring-teal-500 outline-none">
-                                </div>
-                                <div class="sm:grid-cols-2 lg:col-span-4">
-                                    <label class="block text-xs font-medium text-slate-500 mb-1">หมายเหตุเพิ่มเติม</label>
-                                    <input type="text" id="patientNote" placeholder="เช่น อาการเบื้องต้น, ต้องการใบรับรองแพทย์..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-1 focus:ring-teal-500 outline-none">
-                                </div>
+                    <!-- Patient Info Form -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="lg:col-span-1">
+                                <label class="block text-xs font-medium text-slate-500 mb-1">ประเภทบริการ</label>
+                                <select id="serviceType" onchange="handleServiceTypeChange()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-lg focus:ring-teal-500 focus:border-teal-500 p-2 outline-none cursor-pointer font-semibold">
+                                    <option value="ในเวลา">ในเวลา</option>
+                                    <option value="นอกเวลา">นอกเวลา</option>
+                                    <option value="premium">Premium</option>
+                                    <option value="ต่างชาติ">ต่างชาติ</option>
+                                </select>
+                            </div>
+                            <div class="lg:col-span-1">
+                                <label class="block text-xs font-medium text-slate-500 mb-1">HN ผู้ป่วย <span class="text-red-500">*</span></label>
+                                <input type="text" id="patientHN" placeholder="ระบุ HN" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-1 focus:ring-teal-500 outline-none">
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-medium text-slate-500 mb-1">ชื่อ-นามสกุล</label>
+                                <input type="text" id="patientName" placeholder="ระบุชื่อผู้ป่วย" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-1 focus:ring-teal-500 outline-none">
+                            </div>
+                            <div class="sm:grid-cols-2 lg:col-span-4">
+                                <label class="block text-xs font-medium text-slate-500 mb-1">หมายเหตุเพิ่มเติม</label>
+                                <input type="text" id="patientNote" placeholder="เช่น อาการเบื้องต้น..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-1 focus:ring-teal-500 outline-none">
                             </div>
                         </div>
-
-                        <!-- Accordion Categories Container -->
-                        <div id="categoriesContainer" class="space-y-3"></div>
                     </div>
 
-                    <!-- Right: Sticky Summary -->
-                    <div class="lg:col-span-4 no-print lg:sticky lg:top-4">
-                        <div class="bg-white rounded-xl shadow-md border border-slate-200 flex flex-col max-h-[calc(100vh-10rem)]">
-                            <div class="bg-slate-800 text-white px-4 py-3 flex justify-between items-center rounded-t-xl">
-                                <h2 class="font-bold text-sm">สรุปรายการค่าใช้จ่าย</h2>
-                                <span id="totalBadge" class="bg-teal-500/30 text-teal-300 text-xs px-2 py-0.5 rounded-full">0 รายการ</span>
+                    <!-- Accordion Categories Container -->
+                    <div id="categoriesContainer" class="space-y-3"></div>
+                </div>
+
+                <!-- Right: Sticky Summary -->
+                <div class="lg:col-span-4 no-print lg:sticky lg:top-20">
+                    <div class="bg-white rounded-xl shadow-md border border-slate-200 flex flex-col max-h-[80vh]">
+                        <div class="bg-slate-800 text-white px-4 py-3 flex justify-between items-center rounded-t-xl shrink-0">
+                            <h2 class="font-bold text-sm">สรุปรายการค่าใช้จ่าย</h2>
+                            <span id="totalBadge" class="bg-teal-500/30 text-teal-300 text-xs px-2 py-0.5 rounded-full">0 รายการ</span>
+                        </div>
+                        
+                        <div id="summaryList" class="p-4 overflow-y-auto flex-grow space-y-2 divide-y divide-slate-100 min-h-[150px]">
+                            <!-- Summary Items injected here -->
+                        </div>
+
+                        <div class="p-4 bg-slate-50 border-t border-slate-200 rounded-b-xl space-y-3 shrink-0">
+                            <div class="flex justify-between items-baseline">
+                                <span class="text-sm font-bold text-slate-700">ยอดรวมสุทธิ</span>
+                                <span id="totalPriceDisplay" class="text-xl font-extrabold text-teal-700">฿0</span>
                             </div>
                             
-                            <div id="summaryList" class="p-4 overflow-y-auto flex-grow space-y-2 divide-y divide-slate-100 min-h-[150px]">
-                                <!-- Summary Items injected here -->
-                            </div>
-
-                            <div class="p-4 bg-slate-50 border-t border-slate-200 rounded-b-xl space-y-3">
-                                <div class="flex justify-between items-baseline">
-                                    <span class="text-sm font-bold text-slate-700">ยอดรวมสุทธิ</span>
-                                    <span id="totalPriceDisplay" class="text-xl font-extrabold text-teal-700">฿0</span>
-                                </div>
-                                
-                                <div class="grid grid-cols-2 gap-2 pt-2">
-                                    <button onclick="savePatientRecord()" class="col-span-2 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow transition flex items-center justify-center gap-1.5">
-                                        <i data-lucide="save" class="w-4 h-4"></i> บันทึกข้อมูลเข้าระบบ
-                                    </button>
-                                    <button onclick="openPrintModal()" id="btnPrint" disabled class="col-span-1 py-2 bg-slate-800 hover:bg-slate-900 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-lg shadow transition flex items-center justify-center gap-1.5">
-                                        <i data-lucide="printer" class="w-3.5 h-3.5"></i> พิมพ์ / PDF
-                                    </button>
-                                    <button onclick="resetCalculator()" class="col-span-1 py-2 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold rounded-lg transition border border-red-200 flex items-center justify-center gap-1.5">
-                                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> ล้างข้อมูล
-                                    </button>
-                                </div>
+                            <div class="grid grid-cols-2 gap-2 pt-2">
+                                <button onclick="savePatientRecord()" class="col-span-2 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow transition flex items-center justify-center gap-1.5">
+                                    <i data-lucide="save" class="w-4 h-4"></i> บันทึกข้อมูลเข้าระบบ
+                                </button>
+                                <button onclick="openPrintModal()" id="btnPrint" disabled class="col-span-1 py-2 bg-slate-800 hover:bg-slate-900 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-lg shadow transition flex items-center justify-center gap-1.5">
+                                    <i data-lucide="printer" class="w-3.5 h-3.5"></i> พิมพ์ / PDF
+                                </button>
+                                <button onclick="promptResetCalculator()" class="col-span-1 py-2 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold rounded-lg transition border border-red-200 flex items-center justify-center gap-1.5">
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> ล้างข้อมูล
+                                </button>
                             </div>
                         </div>
                     </div>
                 </div>
+            </div>
 
-                <!-- TAB 2: History Search -->
-                <div id="view-history" class="hidden">
-                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-                        <div class="flex flex-col sm:flex-row gap-4 items-end mb-6">
-                            <div class="flex-grow w-full max-w-md">
-                                <label class="block text-sm font-medium text-slate-700 mb-1">ค้นหาด้วย HN</label>
-                                <div class="relative">
-                                    <input type="text" id="searchHN" placeholder="ระบุ HN ผู้ป่วย..." class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl focus:ring-teal-500 focus:border-teal-500 outline-none">
-                                    <i data-lucide="search" class="absolute left-3 top-3 w-5 h-5 text-slate-400"></i>
-                                </div>
+            <!-- TAB 2: History Search -->
+            <div id="view-history" class="hidden">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                    <div class="flex flex-col sm:flex-row gap-4 items-end mb-6">
+                        <div class="flex-grow w-full max-w-md">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">ค้นหาด้วย HN</label>
+                            <div class="relative">
+                                <input type="text" id="searchHN" placeholder="ระบุ HN ผู้ป่วย..." class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl focus:ring-teal-500 focus:border-teal-500 outline-none">
+                                <i data-lucide="search" class="absolute left-3 top-3 w-5 h-5 text-slate-400"></i>
                             </div>
-                            <button onclick="searchHistory()" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-medium rounded-xl shadow transition whitespace-nowrap">
-                                ค้นหาประวัติ
-                            </button>
                         </div>
-                        
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wide border-b border-slate-200">
-                                        <th class="p-3 font-semibold rounded-tl-lg">วันที่บันทึก</th>
-                                        <th class="p-3 font-semibold">HN / ชื่อผู้ป่วย</th>
-                                        <th class="p-3 font-semibold">ประเภท</th>
-                                        <th class="p-3 font-semibold text-right">ยอดรวม</th>
-                                        <th class="p-3 font-semibold text-center rounded-tr-lg">จัดการ</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="historyTableBody" class="divide-y divide-slate-100 text-sm">
-                                    <tr>
-                                        <td colspan="5" class="p-8 text-center text-slate-400">ระบุ HN แล้วกดค้นหาเพื่อดูประวัติย้อนหลัง</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+                        <button onclick="searchHistory()" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-medium rounded-xl shadow transition whitespace-nowrap">
+                            ค้นหาประวัติ
+                        </button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wide border-b border-slate-200">
+                                    <th class="p-3 font-semibold rounded-tl-lg">วันที่บันทึก (RecordID)</th>
+                                    <th class="p-3 font-semibold">HN / ชื่อผู้ป่วย</th>
+                                    <th class="p-3 font-semibold">ประเภท</th>
+                                    <th class="p-3 font-semibold text-right">ยอดรวม</th>
+                                    <th class="p-3 font-semibold text-center rounded-tr-lg">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody" class="divide-y divide-slate-100 text-sm">
+                                <tr>
+                                    <td colspan="5" class="p-8 text-center text-slate-400">ระบุ HN แล้วกดค้นหาเพื่อดูประวัติย้อนหลัง</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
-
             </div>
         </main>
     </div>
@@ -256,13 +254,13 @@
     </div>
 
     <!-- Modal: Print/Export -->
-    <div id="printModal" class="fixed inset-0 bg-slate-900/60 flex justify-center items-center z-50 hidden no-print">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden m-4 print-modal">
-            <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center no-print shrink-0">
+    <div id="printModal" class="fixed inset-0 bg-slate-900/60 flex justify-center items-start pt-10 z-50 hidden no-print overflow-y-auto">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl flex flex-col mb-10 m-4 print-modal">
+            <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center no-print rounded-t-xl">
                 <h3 class="text-lg font-bold flex items-center gap-2"><i data-lucide="file-text"></i> ใบสรุปค่ารักษาพยาบาล</h3>
                 <button onclick="closePrintModal()" class="text-slate-400 hover:text-white"><i data-lucide="x"></i></button>
             </div>
-            <div class="p-8 overflow-y-auto bg-white flex-grow" id="printArea">
+            <div class="p-8 bg-white" id="printArea">
                 <div class="text-center border-b pb-4 mb-4">
                     <h2 class="text-2xl font-bold text-slate-800">เอกสารประมาณการค่าใช้จ่าย</h2>
                     <p class="text-sm text-slate-500 mt-1" id="printDate"></p>
@@ -291,7 +289,7 @@
                     </tfoot>
                 </table>
             </div>
-            <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex justify-end gap-3 no-print shrink-0">
+            <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex justify-end gap-3 no-print rounded-b-xl">
                 <button onclick="closePrintModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-sm font-medium">ปิด</button>
                 <button onclick="window.print()" class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm font-medium flex items-center gap-2 shadow-md">
                     <i data-lucide="printer" class="w-4 h-4"></i> สั่งพิมพ์
@@ -302,33 +300,33 @@
 
     <!-- Scripts -->
     <script>
-        // Initialize Icons
         lucide.createIcons();
 
-        // ---------------- Configuration & State ----------------
-        // API URL ของ GAS (เปลี่ยนเป็น URL ของคุณตอน Deploy)
+        // ---------------- API Configuration ----------------
+        // นำ URL ของ Web App จาก Google Apps Script (GAS) มาใส่ตรงนี้
         const API_URL = 'https://script.google.com/macros/s/AKfycbw3wdpLuDli3-aSwsPJSHHzr7Y6256n6ZyqyOHZT4RDn9ykNtrI8MgmRDUG4DROnRQx/exec'; 
         
         let currentUser = null;
         let currentServiceType = 'ในเวลา';
-        let selectedItems = {}; // { itemId: { name, price, qty, catId, isCustom } }
+        let selectedItems = {}; 
+        let priceMaster = []; // ดึงข้อมูลมาจาก GAS DB
         let historyData = [];
 
-        // Rules สำหรับ Categories
-        const catRules = {
-            'cat-1': { max: { 'ในเวลา': 100, 'นอกเวลา': 200, 'premium': 300, 'ต่างชาติ': 600 } }, // Hospital Fee
-            'cat-2': { max: { 'ในเวลา': 0, 'นอกเวลา': 500, 'premium': 700, 'ต่างชาติ': 1400 }, step: 100 } // Doctor Fee
-        };
-
-        // Mockup Master Data (ใช้ระหว่างรอเชื่อม API หรือทำงาน Offline)
-        const priceMaster = [
-            { CategoryID: 'cat-3', CategoryName: '3. หัตถการ', ItemCode: 'M245', ItemName: 'CO2 (M245)', PriceInTime: 350, PriceOutTime: 650, PricePremium: 650, PriceForeign: 800 },
-            { CategoryID: 'cat-3', CategoryName: '3. หัตถการ', ItemCode: 'MK19', ItemName: 'CO2/ED&C (MK19)', PriceInTime: 1000, PriceOutTime: 1800, PricePremium: 1800, PriceForeign: 2500 },
-            { CategoryID: 'cat-4', CategoryName: '4. ค่ายา', ItemCode: 'MED1', ItemName: 'Amoxicillin', PriceInTime: 120, PriceOutTime: 120, PricePremium: 120, PriceForeign: 150 },
-            { CategoryID: 'cat-5', CategoryName: '5. ค่าเวชภัณฑ์', ItemCode: 'SUP1', ItemName: 'Dressing Set', PriceInTime: 150, PriceOutTime: 150, PricePremium: 150, PriceForeign: 200 },
-            { CategoryID: 'cat-6', CategoryName: '6. ค่าชิ้นเนื้อ', ItemCode: 'PAT1', ItemName: 'Biopsy Small', PriceInTime: 1200, PriceOutTime: 1200, PricePremium: 1200, PriceForeign: 1500 },
-            { CategoryID: 'cat-7', CategoryName: '7. อื่นๆ', ItemCode: 'OTH1', ItemName: 'ใบรับรองแพทย์', PriceInTime: 100, PriceOutTime: 100, PricePremium: 100, PriceForeign: 200 }
-        ];
+        // ฟังก์ชันตัวกลางสำหรับยิง API 
+        async function callAPI(payload) {
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                return await response.json();
+            } catch (error) {
+                console.error("API Error:", error);
+                Swal.fire({ icon: 'error', title: 'การเชื่อมต่อผิดพลาด', text: 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้' });
+                return null;
+            }
+        }
 
         // ---------------- Init & Auth ----------------
         document.addEventListener('DOMContentLoaded', () => {
@@ -336,8 +334,7 @@
             const userStr = localStorage.getItem('auth_user');
             if (token && userStr) {
                 currentUser = JSON.parse(userStr);
-                setupDashboard();
-                showView('mainView');
+                setupDashboard(); 
             } else {
                 showView('loginView');
             }
@@ -348,6 +345,7 @@
                 document.getElementById(id).classList.add('hidden');
             });
             document.getElementById(viewId).classList.remove('hidden');
+            if (viewId === 'mainView') document.getElementById('mainView').style.display = 'flex';
             lucide.createIcons();
         }
 
@@ -356,45 +354,36 @@
             const ramaId = document.getElementById('loginRamaId').value;
             const password = document.getElementById('loginPassword').value;
 
-            // Mockup Login Check (แทนการยิง API ชั่วคราว)
-            if (ramaId && password) {
-                currentUser = { RamaID: ramaId, RamaName: 'Staff ' + ramaId, Role: 'Staff' };
-                localStorage.setItem('auth_token', 'mock_token_123');
+            Swal.fire({ title: 'กำลังตรวจสอบข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            const result = await callAPI({ action: 'login', ramaId, password });
+            
+            if (result && result.status === 'success') {
+                currentUser = result.user; // { RamaID, RamaName, Role }
+                localStorage.setItem('auth_token', result.token);
                 localStorage.setItem('auth_user', JSON.stringify(currentUser));
                 
-                // Show Onboarding (LINE Binding) strictly after RamaID login
-                showView('lineBindView');
+                Swal.close();
+                showView('lineBindView'); // Require RamaID login before LINE binding
+            } else {
+                Swal.fire({ icon: 'error', title: 'เข้าสู่ระบบล้มเหลว', text: result ? result.message : 'เกิดข้อผิดพลาด' });
             }
         }
 
         function bindLineAccount() {
-            // โค้ดสำหรับ Redirect ไปหน้า LINE LIFF เพื่อผูกบัญชี
-            Swal.fire({
-                icon: 'success',
-                title: 'ผูกบัญชีสำเร็จ',
-                text: 'บัญชี LINE ของคุณถูกผูกกับระบบแล้ว',
-                timer: 1500,
-                showConfirmButton: false
-            }).then(() => {
+            Swal.fire({ icon: 'success', title: 'ผูกบัญชีสำเร็จ', text: 'บัญชี LINE ของคุณถูกผูกกับระบบแล้ว', timer: 1500, showConfirmButton: false }).then(() => {
                 setupDashboard();
-                showView('mainView');
             });
         }
 
         function skipLineBind() {
             setupDashboard();
-            showView('mainView');
         }
 
         function handleLogout() {
             Swal.fire({
-                title: 'ยืนยันการออกจากระบบ?',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#0d9488',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: 'ออกระบบ',
-                cancelButtonText: 'ยกเลิก'
+                title: 'ยืนยันการออกจากระบบ?', icon: 'question', showCancelButton: true,
+                confirmButtonColor: '#0d9488', cancelButtonColor: '#64748b', confirmButtonText: 'ออกระบบ'
             }).then((result) => {
                 if (result.isConfirmed) {
                     localStorage.removeItem('auth_token');
@@ -410,59 +399,52 @@
                 html:
                     '<input id="swal-old-pwd" class="swal2-input text-sm" type="password" placeholder="รหัสผ่านเดิม">' +
                     '<input id="swal-new-pwd" class="swal2-input text-sm" type="password" placeholder="รหัสผ่านใหม่">',
-                focusConfirm: false,
-                showCancelButton: true,
-                confirmButtonColor: '#0d9488',
-                confirmButtonText: 'บันทึก',
-                cancelButtonText: 'ยกเลิก',
-                preConfirm: () => {
-                    return [
-                        document.getElementById('swal-old-pwd').value,
-                        document.getElementById('swal-new-pwd').value
-                    ]
-                }
+                focusConfirm: false, showCancelButton: true, confirmButtonColor: '#0d9488', confirmButtonText: 'บันทึก',
+                preConfirm: () => [document.getElementById('swal-old-pwd').value, document.getElementById('swal-new-pwd').value]
             });
 
             if (formValues && formValues[0] && formValues[1]) {
-                Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว', timer: 1500, showConfirmButton: false });
+                Swal.fire({ title: 'กำลังดำเนินการ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                const res = await callAPI({ action: 'changePassword', ramaId: currentUser.RamaID, oldPassword: formValues[0], newPassword: formValues[1] });
+                
+                if (res && res.status === 'success') {
+                    Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว', timer: 1500, showConfirmButton: false });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: res ? res.message : 'เปลี่ยนรหัสผ่านไม่สำเร็จ' });
+                }
             }
         }
 
-        // ---------------- Dashboard & Calculator ----------------
-        function setupDashboard() {
+        // ---------------- Dashboard & API Data Load ----------------
+        async function setupDashboard() {
             document.getElementById('displayStaffName').innerText = currentUser.RamaName;
-            renderCategories();
-            updateSummary();
+            showView('mainView');
+            
+            Swal.fire({ title: 'กำลังโหลดข้อมูลรายการรักษา...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            
+            const result = await callAPI({ action: 'getPriceMaster' });
+            if (result && result.status === 'success') {
+                priceMaster = result.data; // Load Categories Data from Google Sheets
+                Swal.close();
+                renderCategories();
+                updateSummary();
+            } else {
+                Swal.fire({ icon: 'error', title: 'โหลดข้อมูลไม่สำเร็จ', text: 'กรุณารีเฟรชหน้าเว็บอีกครั้ง' });
+            }
         }
 
         function switchTab(tabId) {
             document.getElementById('view-calculator').classList.add('hidden');
             document.getElementById('view-history').classList.add('hidden');
-            document.getElementById('tab-calculator').className = 'py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium flex items-center gap-2';
-            document.getElementById('tab-history').className = 'py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium flex items-center gap-2';
+            document.getElementById('tab-calculator').className = 'py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium flex items-center gap-2 transition';
+            document.getElementById('tab-history').className = 'py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium flex items-center gap-2 transition';
 
             document.getElementById(`view-${tabId}`).classList.remove('hidden');
-            document.getElementById(`tab-${tabId}`).className = 'py-3 border-b-2 border-teal-600 text-teal-700 font-semibold flex items-center gap-2';
+            document.getElementById(`tab-${tabId}`).className = 'py-3 border-b-2 border-teal-600 text-teal-700 font-semibold flex items-center gap-2 transition';
             lucide.createIcons();
         }
 
-        function handleServiceTypeChange() {
-            currentServiceType = document.getElementById('serviceType').value;
-            
-            // Adjust current Doctor Fee if it exceeds new max
-            const maxDocFee = catRules['cat-2'].max[currentServiceType];
-            if (selectedItems['docFee'] && selectedItems['docFee'].price > maxDocFee) {
-                selectedItems['docFee'].price = maxDocFee;
-            }
-            // Auto update Hospital Fee
-            if(selectedItems['hospFee']) {
-                selectedItems['hospFee'].price = catRules['cat-1'].max[currentServiceType];
-            }
-
-            renderCategories();
-            updateSummary();
-        }
-
+        // ---------------- Calculator Logic ----------------
         function getPriceByType(item) {
             if (currentServiceType === 'ในเวลา') return item.PriceInTime;
             if (currentServiceType === 'นอกเวลา') return item.PriceOutTime;
@@ -471,12 +453,39 @@
             return 0;
         }
 
+        function handleServiceTypeChange() {
+            currentServiceType = document.getElementById('serviceType').value;
+            
+            // Re-validate dynamic max prices for cat-1 and cat-2 based on PriceMaster Data
+            const hospDbItem = priceMaster.find(i => i.CategoryID === 'cat-1');
+            const docDbItem = priceMaster.find(i => i.CategoryID === 'cat-2');
+            
+            const maxDocFee = docDbItem ? getPriceByType(docDbItem) : 0;
+            const currentHospFee = hospDbItem ? getPriceByType(hospDbItem) : 0;
+
+            if (selectedItems['docFee'] && selectedItems['docFee'].price > maxDocFee) {
+                selectedItems['docFee'].price = maxDocFee;
+            }
+            if(selectedItems['hospFee']) {
+                selectedItems['hospFee'].price = currentHospFee;
+            }
+
+            renderCategories();
+            updateSummary();
+        }
+
         function renderCategories() {
             const container = document.getElementById('categoriesContainer');
             container.innerHTML = '';
+            
+            if(priceMaster.length === 0) return;
 
-            // --- Render Cat 1: ค่าบริการ ---
-            const hospPrice = catRules['cat-1'].max[currentServiceType];
+            // Fetch dynamic values for Special Cats (1 & 2)
+            const hospDbItem = priceMaster.find(i => i.CategoryID === 'cat-1');
+            const docDbItem = priceMaster.find(i => i.CategoryID === 'cat-2');
+            const hospPrice = hospDbItem ? getPriceByType(hospDbItem) : 0;
+            const maxDocFee = docDbItem ? getPriceByType(docDbItem) : 0;
+
             const hospSelected = selectedItems['hospFee'] ? true : false;
             let html = `
                 <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
@@ -493,25 +502,22 @@
                 </div>
             `;
 
-            // --- Render Cat 2: ค่าแพทย์ ---
-            const maxDocFee = catRules['cat-2'].max[currentServiceType];
             const currentDocFee = selectedItems['docFee'] ? selectedItems['docFee'].price : 0;
             html += `
                 <div class="bg-white rounded-xl border border-slate-200 overflow-hidden mt-3">
                     <div class="px-4 py-3 bg-slate-50 font-bold text-slate-800">2. ค่าแพทย์ (เพดานสูงสุด: ฿${maxDocFee})</div>
                     <div class="p-3 border-t border-slate-100 flex justify-between items-center">
-                        <span class="text-sm font-medium">ระบุค่าแพทย์</span>
+                        <span class="text-sm font-medium">ปรับค่าแพทย์ (ทีละ 100)</span>
                         <div class="flex items-center space-x-3">
-                            <button onclick="updateDocFee(-100)" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 font-bold flex items-center justify-center">-</button>
+                            <button onclick="updateDocFee(-100)" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 font-bold flex items-center justify-center hover:bg-slate-200 transition">-</button>
                             <span class="w-12 text-center font-bold text-teal-700">฿${currentDocFee}</span>
-                            <button onclick="updateDocFee(100)" class="w-8 h-8 rounded-lg bg-teal-600 text-white font-bold flex items-center justify-center">+</button>
+                            <button onclick="updateDocFee(100)" class="w-8 h-8 rounded-lg bg-teal-600 text-white font-bold flex items-center justify-center hover:bg-teal-700 transition">+</button>
                         </div>
                     </div>
                 </div>
             `;
 
-            // --- Render Cat 3 - 7 ---
-            const categories = [
+            const categoriesInfo = [
                 { id: 'cat-3', name: '3. หัตถการ', allowCustom: true },
                 { id: 'cat-4', name: '4. ค่ายา', allowCustom: true },
                 { id: 'cat-5', name: '5. ค่าเวชภัณฑ์', allowCustom: true },
@@ -519,22 +525,17 @@
                 { id: 'cat-7', name: '7. อื่นๆ', allowCustom: true }
             ];
 
-            categories.forEach(cat => {
+            categoriesInfo.forEach(cat => {
                 const items = priceMaster.filter(i => i.CategoryID === cat.id);
-                
-                // Fetch custom items dynamically added in session
                 const customs = Object.values(selectedItems).filter(i => i.catId === cat.id && i.isCustom);
                 
                 let itemHtml = '';
-                
-                // Normal Items
                 items.forEach(item => {
                     const price = getPriceByType(item);
                     const qty = selectedItems[item.ItemCode] ? selectedItems[item.ItemCode].qty : 0;
-                    itemHtml += buildItemRow(item.ItemCode, item.ItemName, price, qty);
+                    itemHtml += buildItemRow(item.ItemCode, item.ItemName, price, qty, false);
                 });
 
-                // Custom Items
                 customs.forEach(c => {
                     itemHtml += buildItemRow(c.itemId, c.name, c.price, c.qty, true);
                 });
@@ -566,21 +567,21 @@
                         <div class="text-teal-600 font-bold text-xs mt-0.5">฿${price.toLocaleString()}</div>
                     </div>
                     <div class="flex items-center space-x-2">
-                        <button onclick="updateQty('${id}', '${name}', ${price}, -1, ${isCustom})" class="w-7 h-7 bg-slate-100 rounded text-slate-600 flex items-center justify-center font-bold">-</button>
+                        <button onclick="updateQty('${id}', '${name}', ${price}, -1, ${isCustom})" class="w-7 h-7 bg-slate-100 hover:bg-slate-200 rounded text-slate-600 flex items-center justify-center font-bold transition">-</button>
                         <span class="w-5 text-center text-sm font-bold text-slate-800">${qty}</span>
-                        <button onclick="updateQty('${id}', '${name}', ${price}, 1, ${isCustom})" class="w-7 h-7 bg-teal-600 rounded text-white flex items-center justify-center font-bold">+</button>
+                        <button onclick="updateQty('${id}', '${name}', ${price}, 1, ${isCustom})" class="w-7 h-7 bg-teal-600 hover:bg-teal-700 rounded text-white flex items-center justify-center font-bold transition">+</button>
                     </div>
                 </div>
             `;
         }
 
-        // --- Controls Logic ---
         function toggleHospFee() {
             if (selectedItems['hospFee']) {
                 delete selectedItems['hospFee'];
             } else {
+                const hospDbItem = priceMaster.find(i => i.CategoryID === 'cat-1');
                 selectedItems['hospFee'] = { 
-                    itemId: 'hospFee', name: 'ค่าบริการโรงพยาบาล', price: catRules['cat-1'].max[currentServiceType], qty: 1, isCustom: false 
+                    itemId: 'hospFee', name: 'ค่าบริการโรงพยาบาล', price: getPriceByType(hospDbItem), qty: 1, isCustom: false 
                 };
             }
             renderCategories();
@@ -589,9 +590,10 @@
 
         function updateDocFee(change) {
             let current = selectedItems['docFee'] ? selectedItems['docFee'].price : 0;
-            const max = catRules['cat-2'].max[currentServiceType];
-            current += change;
+            const docDbItem = priceMaster.find(i => i.CategoryID === 'cat-2');
+            const max = docDbItem ? getPriceByType(docDbItem) : 0;
             
+            current += change;
             if (current < 0) current = 0;
             if (current > max) current = max;
 
@@ -600,7 +602,6 @@
             } else {
                 selectedItems['docFee'] = { itemId: 'docFee', name: 'ค่าแพทย์', price: current, qty: 1, isCustom: false };
             }
-            
             renderCategories();
             updateSummary();
         }
@@ -612,9 +613,7 @@
                 delete selectedItems[id];
             } else {
                 let catId = priceMaster.find(i => i.ItemCode === id)?.CategoryID || 'custom';
-                // If existing custom item, retain its catId
                 if(isCustom && selectedItems[id]) catId = selectedItems[id].catId;
-                
                 selectedItems[id] = { itemId: id, name, price, qty: current, catId, isCustom };
             }
             renderCategories();
@@ -652,24 +651,22 @@
             document.getElementById('btnPrint').disabled = count === 0;
         }
 
-        function resetCalculator() {
+        function promptResetCalculator() {
             Swal.fire({
-                title: 'ยืนยันล้างข้อมูล?',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#ef4444',
-                confirmButtonText: 'ล้างข้อมูล',
-                cancelButtonText: 'ยกเลิก'
+                title: 'ยืนยันล้างข้อมูล?', icon: 'warning', showCancelButton: true,
+                confirmButtonColor: '#ef4444', confirmButtonText: 'ล้างข้อมูล', cancelButtonText: 'ยกเลิก'
             }).then((result) => {
-                if (result.isConfirmed) {
-                    selectedItems = {};
-                    document.getElementById('patientHN').value = '';
-                    document.getElementById('patientName').value = '';
-                    document.getElementById('patientNote').value = '';
-                    renderCategories();
-                    updateSummary();
-                }
+                if (result.isConfirmed) resetCalculator();
             });
+        }
+
+        function resetCalculator() {
+            selectedItems = {};
+            document.getElementById('patientHN').value = '';
+            document.getElementById('patientName').value = '';
+            document.getElementById('patientNote').value = '';
+            renderCategories();
+            updateSummary();
         }
 
         // --- Custom Item Modal ---
@@ -702,7 +699,7 @@
             updateSummary();
         }
 
-        // --- Save API ---
+        // ---------------- Save API ----------------
         async function savePatientRecord() {
             const hn = document.getElementById('patientHN').value.trim();
             const name = document.getElementById('patientName').value.trim();
@@ -717,85 +714,98 @@
                 return;
             }
 
-            Swal.fire({
-                title: 'กำลังบันทึกข้อมูล...',
-                allowOutsideClick: false,
-                didOpen: () => { Swal.showLoading(); }
-            });
+            Swal.fire({ title: 'กำลังบันทึกข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
-            // Mock Data Saving logic
-            setTimeout(() => {
-                const total = Object.values(selectedItems).reduce((sum, item) => sum + (item.price * item.qty), 0);
-                const record = {
-                    date: new Date().toISOString(),
-                    hn, name,
-                    serviceType: currentServiceType,
-                    items: JSON.parse(JSON.stringify(selectedItems)), // Clone
-                    total, note
-                };
-                historyData.push(record);
+            const total = Object.values(selectedItems).reduce((sum, item) => sum + (item.price * item.qty), 0);
+            
+            const payload = {
+                action: 'saveRecord',
+                HN: hn,
+                PatientName: name,
+                ServiceType: currentServiceType,
+                SelectedItemsJSON: JSON.stringify(selectedItems),
+                TotalAmount: total,
+                SavedByStaff: currentUser.RamaID,
+                Notes: note
+            };
 
-                Swal.fire({
-                    icon: 'success', title: 'บันทึกสำเร็จ!', text: 'ข้อมูลถูกบันทึกเข้าระบบแล้ว', timer: 1500, showConfirmButton: false
-                });
-            }, 800);
+            const result = await callAPI(payload);
+            
+            if (result && result.status === 'success') {
+                Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ!', text: `รหัส: ${result.recordId}`, timer: 2000, showConfirmButton: false });
+                resetCalculator(); // Clear form after save
+            } else {
+                Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: result ? result.message : 'เกิดข้อผิดพลาดในการเชื่อมต่อ DB' });
+            }
         }
 
-        // --- History & Edit Flow ---
-        function searchHistory() {
+        // ---------------- History Search API ----------------
+        async function searchHistory() {
             const hn = document.getElementById('searchHN').value.trim();
             if (!hn) {
                 Swal.fire({ icon: 'warning', title: 'กรุณาระบุ HN' });
                 return;
             }
 
-            const tbody = document.getElementById('historyTableBody');
-            const results = historyData.filter(r => r.hn === hn).reverse();
+            Swal.fire({ title: 'กำลังค้นหาประวัติ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
-            if (results.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-red-500 font-medium">ไม่พบประวัติของ HN นี้</td></tr>`;
-                return;
+            const result = await callAPI({ action: 'getHistoryByHN', HN: hn });
+            
+            if (result && result.status === 'success') {
+                Swal.close();
+                historyData = result.data; // Array of DB objects
+                
+                const tbody = document.getElementById('historyTableBody');
+                if (historyData.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-red-500 font-medium">ไม่พบประวัติของ HN นี้</td></tr>`;
+                    return;
+                }
+
+                let html = '';
+                historyData.forEach((r, idx) => {
+                    html += `
+                        <tr class="hover:bg-slate-50 border-b border-slate-100">
+                            <td class="p-3"><b>${r.Timestamp}</b><br><span class="text-xs text-slate-500">${r.RecordID}</span></td>
+                            <td class="p-3"><b>${r.HN}</b><br><span class="text-xs text-slate-500">${r.PatientName || '-'}</span></td>
+                            <td class="p-3 text-teal-600 font-medium">${r.ServiceType}</td>
+                            <td class="p-3 text-right font-bold text-slate-800">฿${Number(r.TotalAmount).toLocaleString()}</td>
+                            <td class="p-3 text-center">
+                                <button onclick="loadRecordToEdit(${idx})" class="px-3 py-1.5 bg-slate-800 text-white rounded text-xs hover:bg-slate-900 shadow transition">ดึงมาคำนวณซ้ำ</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            } else {
+                Swal.fire({ icon: 'error', title: 'ค้นหาไม่สำเร็จ', text: result ? result.message : 'เชื่อมต่อฐานข้อมูลล้มเหลว' });
             }
-
-            let html = '';
-            results.forEach((r, idx) => {
-                const d = new Date(r.date);
-                const dateStr = d.toLocaleDateString('th-TH') + ' ' + d.toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'});
-                html += `
-                    <tr class="hover:bg-slate-50">
-                        <td class="p-3">${dateStr}</td>
-                        <td class="p-3"><b>${r.hn}</b><br><span class="text-xs text-slate-500">${r.name}</span></td>
-                        <td class="p-3 text-teal-600 font-medium">${r.serviceType}</td>
-                        <td class="p-3 text-right font-bold">฿${r.total.toLocaleString()}</td>
-                        <td class="p-3 text-center">
-                            <button onclick="loadRecordToEdit(${historyData.indexOf(r)})" class="px-3 py-1 bg-slate-800 text-white rounded text-xs hover:bg-slate-900 shadow">ดึงมาแก้ไข</button>
-                        </td>
-                    </tr>
-                `;
-            });
-            tbody.innerHTML = html;
         }
 
         function loadRecordToEdit(index) {
             const record = historyData[index];
-            document.getElementById('patientHN').value = record.hn;
-            document.getElementById('patientName').value = record.name;
-            document.getElementById('patientNote').value = record.note;
-            document.getElementById('serviceType').value = record.serviceType;
+            document.getElementById('patientHN').value = record.HN;
+            document.getElementById('patientName').value = record.PatientName || '';
+            document.getElementById('patientNote').value = record.Notes || '';
+            document.getElementById('serviceType').value = record.ServiceType;
             
-            currentServiceType = record.serviceType;
-            selectedItems = JSON.parse(JSON.stringify(record.items)); // Load clone
+            currentServiceType = record.ServiceType;
+            
+            try {
+                selectedItems = JSON.parse(record.SelectedItemsJSON);
+            } catch(e) {
+                selectedItems = {};
+            }
 
             switchTab('calculator');
             renderCategories();
             updateSummary();
             
             Swal.fire({
-                icon: 'info', title: 'ดึงข้อมูลสำเร็จ', text: 'คุณสามารถปรับปรุงและกดบันทึกเพื่อสร้าง Record ใหม่ได้', timer: 2000, showConfirmButton: false
+                icon: 'info', title: 'ดึงข้อมูลสำเร็จ', text: 'คุณสามารถปรับปรุงและกดบันทึกเพื่อสร้าง Record ใหม่ได้', timer: 2500, showConfirmButton: false
             });
         }
 
-        // --- Print Modal ---
+        // ---------------- Print Modal ----------------
         function openPrintModal() {
             document.getElementById('printHN').innerText = document.getElementById('patientHN').value || '-';
             document.getElementById('printName').innerText = document.getElementById('patientName').value || '-';
