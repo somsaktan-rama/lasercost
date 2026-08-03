@@ -3,13 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบประเมินค่ารักษาพยาบาล 1.01</title>
+    <title>ระบบประเมินค่ารักษาพยาบาล 1.02/title>
     
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons (Lucide) -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
@@ -18,6 +25,11 @@
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        /* ซ่อนลูกศรขึ้นลงในช่อง input type number สำหรับบาง Browser */
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+        
         @media print {
             .no-print { display: none !important; }
             body { background: white !important; }
@@ -99,10 +111,11 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div class="lg:col-span-1">
                                 <label class="block text-xs font-medium text-slate-500 mb-1">ประเภทบริการ</label>
+                                <!-- ตั้งค่าเริ่มต้นเป็น premium -->
                                 <select id="serviceType" onchange="handleServiceTypeChange()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-lg focus:ring-teal-500 focus:border-teal-500 p-2 outline-none cursor-pointer font-semibold">
                                     <option value="ในเวลา">ในเวลา</option>
                                     <option value="นอกเวลา">นอกเวลา</option>
-                                    <option value="premium">Premium</option>
+                                    <option value="premium" selected>Premium</option>
                                     <option value="ต่างชาติ">ต่างชาติ</option>
                                 </select>
                             </div>
@@ -238,7 +251,7 @@
                     <div><span class="text-slate-500 text-xs block">HN ผู้ป่วย:</span> <span class="font-bold" id="printHN"></span></div>
                     <div><span class="text-slate-500 text-xs block">ชื่อผู้ป่วย:</span> <span class="font-bold" id="printName"></span></div>
                     <div><span class="text-slate-500 text-xs block">ประเภทบริการ:</span> <span class="font-bold text-teal-700" id="printService"></span></div>
-                    <div><span class="text-slate-500 text-xs block">หมายเหตุ:</span> <span class="font-semibold" id="printNote"></span></div>
+                    <div><span class="text-slate-500 text-xs block">หมายเหตุ:</span> <span class="font-semibold whitespace-pre-wrap" id="printNote"></span></div>
                 </div>
                 <table class="w-full text-left text-sm border-collapse">
                     <thead>
@@ -275,10 +288,11 @@
         const API_URL = 'https://script.google.com/macros/s/AKfycbw3wdpLuDli3-aSwsPJSHHzr7Y6256n6ZyqyOHZT4RDn9ykNtrI8MgmRDUG4DROnRQx/exec'; 
         
         let currentUser = null;
-        let currentServiceType = 'ในเวลา';
+        let currentServiceType = 'premium'; // เริ่มต้นที่ Premium
         let selectedItems = {}; 
         let priceMaster = []; 
         let historyData = [];
+        let cat7NoteText = ''; // เก็บ Note ของหมวด 7
 
         async function callAPI(payload) {
             try {
@@ -378,6 +392,19 @@
             const result = await callAPI({ action: 'getPriceMaster' });
             if (result && result.status === 'success') {
                 priceMaster = result.data; 
+                
+                // ตั้งค่าเริ่มต้นแพทย์เป็น Maximum ของประเภทบริการปัจจุบัน (Premium)
+                const docDbItem = priceMaster.find(i => String(i.CategoryID) === 'cat-2');
+                if (docDbItem) {
+                    selectedItems['docFee'] = { 
+                        itemId: 'docFee', 
+                        name: 'ค่าแพทย์', 
+                        price: getPriceByType(docDbItem), 
+                        qty: 1, 
+                        isCustom: false 
+                    };
+                }
+
                 Swal.close();
                 renderCategories();
                 updateSummary();
@@ -407,8 +434,8 @@
 
         function handleServiceTypeChange() {
             currentServiceType = document.getElementById('serviceType').value;
-            const hospDbItem = priceMaster.find(i => i.CategoryID === 'cat-1');
-            const docDbItem = priceMaster.find(i => i.CategoryID === 'cat-2');
+            const hospDbItem = priceMaster.find(i => String(i.CategoryID) === 'cat-1');
+            const docDbItem = priceMaster.find(i => String(i.CategoryID) === 'cat-2');
             const maxDocFee = docDbItem ? getPriceByType(docDbItem) : 0;
             const currentHospFee = hospDbItem ? getPriceByType(hospDbItem) : 0;
 
@@ -418,11 +445,12 @@
             if(selectedItems['hospFee']) {
                 selectedItems['hospFee'].price = currentHospFee;
             }
-            // Update prices of currently selected items in cat 3-7
+            
+            // อัปเดตราคาไอเท็มทั้งหมดในตะกร้าให้เป็นไปตาม Type ใหม่
             Object.keys(selectedItems).forEach(key => {
                 const sel = selectedItems[key];
                 if (!sel.isCustom && key !== 'hospFee' && key !== 'docFee') {
-                    const dbItem = priceMaster.find(i => i.ItemCode === key);
+                    const dbItem = priceMaster.find(i => String(i.ItemCode) === key);
                     if (dbItem) sel.price = getPriceByType(dbItem);
                 }
             });
@@ -437,8 +465,8 @@
             
             if(priceMaster.length === 0) return;
 
-            const hospDbItem = priceMaster.find(i => i.CategoryID === 'cat-1');
-            const docDbItem = priceMaster.find(i => i.CategoryID === 'cat-2');
+            const hospDbItem = priceMaster.find(i => String(i.CategoryID) === 'cat-1');
+            const docDbItem = priceMaster.find(i => String(i.CategoryID) === 'cat-2');
             const hospPrice = hospDbItem ? getPriceByType(hospDbItem) : 0;
             const maxDocFee = docDbItem ? getPriceByType(docDbItem) : 0;
 
@@ -476,14 +504,13 @@
             const categoriesInfo = [
                 { id: 'cat-3', name: '3. หัตถการ', allowCustom: true },
                 { id: 'cat-4', name: '4. ค่ายา', allowCustom: true },
-                { id: 'cat-5', name: '5. ค่าเวชภัณฑ์', allowCustom: true },
+                { id: 'cat-5', name: '5. ค่าเวชภัณฑ์', allowCustom: false },
                 { id: 'cat-6', name: '6. ค่าชิ้นเนื้อ', allowCustom: false },
                 { id: 'cat-7', name: '7. อื่นๆ', allowCustom: true }
             ];
 
             categoriesInfo.forEach(cat => {
-                const items = priceMaster.filter(i => i.CategoryID === cat.id);
-                // ดึงรายการที่ถูกเลือกในหมวดนี้
+                const items = priceMaster.filter(i => String(i.CategoryID) === cat.id);
                 const selectedInCat = Object.values(selectedItems).filter(i => i.catId === cat.id);
                 
                 html += `
@@ -505,9 +532,11 @@
                                     <div class="text-xs text-teal-600 font-bold">฿${sel.price.toLocaleString()}</div>
                                 </div>
                                 <div class="flex items-center space-x-2 shrink-0">
-                                    <button onclick="updateQty('${sel.itemId}', '${sel.name}', ${sel.price}, -1, ${sel.isCustom})" class="w-6 h-6 bg-white border border-slate-300 rounded text-slate-600 shadow-sm">-</button>
-                                    <span class="w-4 text-center text-sm font-bold text-slate-800">${sel.qty}</span>
-                                    <button onclick="updateQty('${sel.itemId}', '${sel.name}', ${sel.price}, 1, ${sel.isCustom})" class="w-6 h-6 bg-teal-600 rounded text-white shadow-sm">+</button>
+                                    <button onclick="updateQty('${sel.itemId}', '${sel.name}', ${sel.price}, -1, ${sel.isCustom})" class="w-6 h-6 bg-white border border-slate-300 rounded text-slate-600 shadow-sm font-bold flex items-center justify-center">-</button>
+                                    
+                                    <input type="number" min="1" value="${sel.qty}" onchange="setQty('${sel.itemId}', '${sel.name}', ${sel.price}, this.value, ${sel.isCustom})" class="w-12 text-center text-sm font-bold text-slate-800 border border-slate-300 rounded px-1 outline-none focus:border-teal-500 appearance-none">
+                                    
+                                    <button onclick="updateQty('${sel.itemId}', '${sel.name}', ${sel.price}, 1, ${sel.isCustom})" class="w-6 h-6 bg-teal-600 rounded text-white shadow-sm font-bold flex items-center justify-center">+</button>
                                     <button onclick="removeSelectedItem('${sel.itemId}')" class="ml-2 text-red-500 hover:text-red-700 transition" title="ลบรายการ"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                                 </div>
                             </div>
@@ -516,14 +545,14 @@
                     html += `</div>`;
                 }
 
-                // Dropdown to Add New Item
+                // Dropdown to Add New Item (แสดง ItemCode + ItemName)
                 html += `
                     <div class="flex flex-col sm:flex-row gap-2">
                         <select id="select-${cat.id}" class="flex-grow bg-white border border-slate-300 text-slate-700 text-sm rounded-lg p-2 outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
                             <option value="">-- เลือกรายการเพื่อเพิ่ม --</option>
-                            ${items.map(item => `<option value="${item.ItemCode}">${item.ItemName} (฿${getPriceByType(item)})</option>`).join('')}
+                            ${items.map(item => `<option value="${item.ItemCode}">[${item.ItemCode}] ${item.ItemName} (฿${getPriceByType(item)})</option>`).join('')}
                         </select>
-                        <button onclick="addItemFromDropdown('${cat.id}')" class="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-900 transition flex justify-center items-center gap-1 shadow-sm">
+                        <button onclick="addItemFromDropdown('${cat.id}')" class="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-900 transition flex justify-center items-center gap-1 shadow-sm shrink-0">
                             <i data-lucide="plus" class="w-4 h-4"></i> เพิ่ม
                         </button>
                     </div>
@@ -531,6 +560,16 @@
 
                 if (cat.allowCustom) {
                     html += `<div class="mt-2 text-right"><button onclick="openCustomItemModal('${cat.id}')" class="text-xs text-teal-600 font-medium hover:underline flex items-center justify-end gap-1 ml-auto"><i data-lucide="edit-3" class="w-3 h-3"></i>เพิ่มรายการนอกตาราง</button></div>`;
+                }
+
+                // Free Text (Note) เฉพาะสำหรับหมวด 7
+                if (cat.id === 'cat-7') {
+                    html += `
+                        <div class="mt-3 pt-3 border-t border-slate-100">
+                            <label class="block text-xs font-medium text-slate-600 mb-1"><i data-lucide="edit-2" class="w-3 h-3 inline"></i> หมายเหตุเพิ่มเติม (เฉพาะหมวดอื่นๆ)</label>
+                            <textarea id="cat7NoteInput" onchange="cat7NoteText = this.value" placeholder="พิมพ์รายละเอียด Free Text สำหรับหมวดอื่นๆ..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:border-teal-500">${cat7NoteText}</textarea>
+                        </div>
+                    `;
                 }
                 
                 html += `</div></div>`;
@@ -544,7 +583,7 @@
             if (selectedItems['hospFee']) {
                 delete selectedItems['hospFee'];
             } else {
-                const hospDbItem = priceMaster.find(i => i.CategoryID === 'cat-1');
+                const hospDbItem = priceMaster.find(i => String(i.CategoryID) === 'cat-1');
                 selectedItems['hospFee'] = { 
                     itemId: 'hospFee', name: 'ค่าบริการโรงพยาบาล', price: getPriceByType(hospDbItem), qty: 1, isCustom: false 
                 };
@@ -555,7 +594,7 @@
 
         function updateDocFee(change) {
             let current = selectedItems['docFee'] ? selectedItems['docFee'].price : 0;
-            const docDbItem = priceMaster.find(i => i.CategoryID === 'cat-2');
+            const docDbItem = priceMaster.find(i => String(i.CategoryID) === 'cat-2');
             const max = docDbItem ? getPriceByType(docDbItem) : 0;
             
             current += change;
@@ -576,10 +615,12 @@
             const itemCode = selectEl.value;
             if (!itemCode) return;
             
-            const item = priceMaster.find(i => i.ItemCode === itemCode);
+            // ใช้ String() เพื่อป้องกันบั๊ก Data Type ไม่ตรงกันจาก Google Sheets (กรณี ItemCode เป็นตัวเลขเพียวๆ)
+            const item = priceMaster.find(i => String(i.ItemCode) === String(itemCode));
             if (item) {
                 const price = getPriceByType(item);
-                updateQty(itemCode, item.ItemName, price, 1, false);
+                const displayName = `[${item.ItemCode}] ${item.ItemName}`;
+                updateQty(itemCode, displayName, price, 1, false);
                 selectEl.value = ''; // Reset
             }
         }
@@ -590,9 +631,22 @@
             if (current <= 0) {
                 delete selectedItems[id];
             } else {
-                let catId = priceMaster.find(i => i.ItemCode === id)?.CategoryID || 'custom';
+                let catId = priceMaster.find(i => String(i.ItemCode) === String(id))?.CategoryID || 'custom';
                 if(isCustom && selectedItems[id]) catId = selectedItems[id].catId;
                 selectedItems[id] = { itemId: id, name, price, qty: current, catId, isCustom };
+            }
+            renderCategories();
+            updateSummary();
+        }
+        
+        function setQty(id, name, price, newQtyStr, isCustom) {
+            let newQty = parseInt(newQtyStr);
+            if (isNaN(newQty) || newQty <= 0) {
+                delete selectedItems[id];
+            } else {
+                let catId = priceMaster.find(i => String(i.ItemCode) === String(id))?.CategoryID || 'custom';
+                if(isCustom && selectedItems[id]) catId = selectedItems[id].catId;
+                selectedItems[id] = { itemId: id, name, price, qty: newQty, catId, isCustom };
             }
             renderCategories();
             updateSummary();
@@ -646,6 +700,7 @@
 
         function resetCalculator() {
             selectedItems = {};
+            cat7NoteText = '';
             document.getElementById('patientHN').value = '';
             document.getElementById('patientName').value = '';
             document.getElementById('patientNote').value = '';
@@ -700,6 +755,9 @@
 
             const total = Object.values(selectedItems).reduce((sum, item) => sum + (item.price * item.qty), 0);
             
+            // รวม Note ทั่วไป และ Free text ของหมวด 7 เข้าด้วยกัน
+            const fullNote = note + (cat7NoteText ? ` | [หมวด 7]: ${cat7NoteText}` : '');
+            
             const payload = {
                 action: 'saveRecord',
                 HN: hn,
@@ -708,7 +766,7 @@
                 SelectedItemsJSON: JSON.stringify(selectedItems),
                 TotalAmount: total,
                 SavedByStaff: currentUser.RamaID,
-                Notes: note
+                Notes: fullNote
             };
 
             const result = await callAPI(payload);
@@ -766,10 +824,19 @@
             const record = historyData[index];
             document.getElementById('patientHN').value = record.HN;
             document.getElementById('patientName').value = record.PatientName || '';
-            document.getElementById('patientNote').value = record.Notes || '';
             document.getElementById('serviceType').value = record.ServiceType;
-            
             currentServiceType = record.ServiceType;
+            
+            // แยกข้อมูล Note ทั่วไป และ Free text หมวด 7 ออกจากกัน
+            let rawNote = record.Notes || '';
+            if(rawNote.includes(' | [หมวด 7]: ')) {
+                const parts = rawNote.split(' | [หมวด 7]: ');
+                document.getElementById('patientNote').value = parts[0];
+                cat7NoteText = parts[1] || '';
+            } else {
+                document.getElementById('patientNote').value = rawNote;
+                cat7NoteText = '';
+            }
             
             try {
                 selectedItems = JSON.parse(record.SelectedItemsJSON);
@@ -790,7 +857,10 @@
             document.getElementById('printHN').innerText = document.getElementById('patientHN').value || '-';
             document.getElementById('printName').innerText = document.getElementById('patientName').value || '-';
             document.getElementById('printService').innerText = currentServiceType;
-            document.getElementById('printNote').innerText = document.getElementById('patientNote').value || '-';
+            
+            const note = document.getElementById('patientNote').value.trim();
+            const fullNote = note + (cat7NoteText ? `\n[หมวดอื่นๆ]: ${cat7NoteText}` : '');
+            document.getElementById('printNote').innerText = fullNote || '-';
             
             const now = new Date();
             document.getElementById('printDate').innerText = `วันที่ประเมิน: ${now.toLocaleDateString('th-TH')} ${now.toLocaleTimeString('th-TH')} น.`;
