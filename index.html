@@ -3,20 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LaserCost V 1.05</title>
+    <title>LaserCoost 1.06</title>
     
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Icons (Lucide) -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
@@ -203,10 +196,9 @@
                             </div>
                         </div>
                         <div class="w-full sm:w-48 shrink-0">
-                            <label class="block text-sm font-medium text-slate-700 mb-1">หรือ กรองชื่อขึ้นต้นด้วย</label>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">หรือ กรองอักษร A-Z (ที่มีในระบบ)</label>
                             <select id="searchAlphabet" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-teal-500 outline-none bg-white text-sm">
-                                <option value="">-- เลือกอักษร --</option>
-                                <!-- ตัวเลือก A-Z สร้างอัตโนมัติผ่าน JS -->
+                                <option value="">-- กำลังโหลด... --</option>
                             </select>
                         </div>
                         <button onclick="searchHistory()" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-medium rounded-xl shadow transition whitespace-nowrap">
@@ -310,16 +302,8 @@
     <script>
         lucide.createIcons();
 
-        // สร้างตัวเลือก A-Z ให้ Dropdown
-        const searchAlphabetDropdown = document.getElementById('searchAlphabet');
-        for (let i = 65; i <= 90; i++) {
-            const letter = String.fromCharCode(i);
-            searchAlphabetDropdown.innerHTML += `<option value="${letter}">${letter}</option>`;
-        }
-        searchAlphabetDropdown.innerHTML += `<option value="TH">ก-ฮ (ภาษาไทย)</option>`;
-
         // ⚠️ นำ URL ของ Web App จาก Google Apps Script (GAS) มาใส่ตรงนี้
-        const API_URL = 'https://script.google.com/macros/s/AKfycbw_GBDNiJP4DwtCDVhxLr0UE5kbRFH4wT8wT1daW9U_WquUa4K1Cj2P040r23fDnMNQ/exec'; 
+        const API_URL = 'https://script.google.com/macros/s/AKfycbzS_J4T7EqZca99RMZ9AcEyWTrU4NGHSwGzP2dbITFCH_XKFj0_vNXYSGAKjngfj0OT/exec'; 
         
         let currentUser = null;
         let currentServiceType = 'premium'; 
@@ -421,8 +405,9 @@
             document.getElementById('displayStaffName').innerText = currentUser.RamaName;
             showView('mainView');
             
-            Swal.fire({ title: 'กำลังโหลดข้อมูลรายการรักษา...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            Swal.fire({ title: 'กำลังเตรียมระบบ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             
+            // 1. โหลดข้อมูล Price Master
             const result = await callAPI({ action: 'getPriceMaster' });
             if (result && result.status === 'success') {
                 priceMaster = result.data; 
@@ -437,12 +422,28 @@
                         isCustom: false 
                     };
                 }
-
-                Swal.close();
                 renderCategories();
                 updateSummary();
             } else {
                 Swal.fire({ icon: 'error', title: 'โหลดข้อมูลไม่สำเร็จ', text: 'กรุณารีเฟรชหน้าเว็บอีกครั้ง' });
+            }
+
+            // 2. โหลดรายการอักษร A-Z ที่มีอยู่จริงจากฐานข้อมูล
+            await loadAvailableAlphabets();
+
+            Swal.close();
+        }
+
+        // ฟังก์ชันโหลดอักษร A-Z จากฐานข้อมูลมาใส่ใน Dropdown
+        async function loadAvailableAlphabets() {
+            const dropdown = document.getElementById('searchAlphabet');
+            const result = await callAPI({ action: 'getAvailableAlphabets' });
+            
+            dropdown.innerHTML = '<option value="">-- เลือกอักษร --</option>';
+            if (result && result.status === 'success' && result.data.length > 0) {
+                result.data.forEach(letter => {
+                    dropdown.innerHTML += `<option value="${letter}">${letter}</option>`;
+                });
             }
         }
 
@@ -543,7 +544,7 @@
 
             categoriesInfo.forEach(cat => {
                 const items = priceMaster.filter(i => String(i.CategoryID) === cat.id);
-                // Exclude the special inline miscFee from the general rendering loop to render it explicitly
+                // ข้ามการ render miscFee (หมวด 7) ตรงนี้เพราะมี UI รองรับแยกตะหากด้านล่าง
                 const selectedInCat = Object.values(selectedItems).filter(i => i.catId === cat.id && i.itemId !== 'miscFee');
                 
                 html += `
@@ -783,7 +784,6 @@
             updateSummary();
         }
 
-        // ==================== ระบบบันทึกและค้นหาประวัติ ====================
         async function savePatientRecord() {
             const hn = document.getElementById('patientHN').value.trim();
             const name = document.getElementById('patientName').value.trim();
@@ -843,6 +843,9 @@
             if (result && result.status === 'success') {
                 Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ!', text: `รหัส: ${result.recordId}`, timer: 2000, showConfirmButton: false });
                 resetCalculator(); 
+                
+                // อัปเดตอักษร Dropdown แบบเบื้องหลังเผื่อมีคนไข้ชื่อใหม่
+                loadAvailableAlphabets(); 
             } else {
                 Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: result ? result.message : 'เกิดข้อผิดพลาดในการเชื่อมต่อ DB' });
             }
