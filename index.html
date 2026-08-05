@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LaserCost 1.06</title>
+    <title>LaserCost 1.07</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -217,16 +217,15 @@
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wide border-b border-slate-200">
-                                    <th class="p-3 font-semibold rounded-tl-lg">วันที่บันทึก (RecordID)</th>
-                                    <th class="p-3 font-semibold">HN / ชื่อผู้ป่วย</th>
+                                    <th class="p-3 font-semibold text-center rounded-tl-lg w-20">จัดการ</th>
+                                    <th class="p-3 font-semibold">ชื่อผู้ป่วย (HN)</th>
                                     <th class="p-3 font-semibold">ประเภท</th>
-                                    <th class="p-3 font-semibold text-right">ยอดรวม</th>
-                                    <th class="p-3 font-semibold text-center rounded-tr-lg">จัดการ</th>
+                                    <th class="p-3 font-semibold text-right rounded-tr-lg">ยอดรวม</th>
                                 </tr>
                             </thead>
                             <tbody id="historyTableBody" class="divide-y divide-slate-100 text-sm">
                                 <tr>
-                                    <td colspan="5" class="p-8 text-center text-slate-400">ระบุ HN หรือเลือกอักษรนำหน้าชื่อ แล้วกดค้นหา</td>
+                                    <td colspan="4" class="p-8 text-center text-slate-400">ระบุ HN หรือเลือกอักษรนำหน้าชื่อ แล้วกดค้นหา</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -549,15 +548,11 @@
             categoriesInfo.forEach(cat => {
                 let items = priceMaster.filter(i => String(i.CategoryID) === cat.id);
                 
-                // --- เพิ่ม Logic การจัดเรียง (Sorting) ตามคำขอ ---
                 if (cat.id === 'cat-3') {
-                    // หมวด 3: เรียงตาม ItemCode
                     items.sort((a, b) => String(a.ItemCode).localeCompare(String(b.ItemCode), 'th'));
                 } else if (cat.id === 'cat-4' || cat.id === 'cat-5') {
-                    // หมวด 4 และ 5: เรียงตาม ItemName
                     items.sort((a, b) => String(a.ItemName).localeCompare(String(b.ItemName), 'th'));
                 }
-                // ---------------------------------------------
 
                 const selectedInCat = Object.values(selectedItems).filter(i => i.catId === cat.id && i.itemId !== 'miscFee');
                 
@@ -883,7 +878,8 @@
                 
                 const tbody = document.getElementById('historyTableBody');
                 if (historyData.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-red-500 font-medium">ไม่พบประวัติการรักษา</td></tr>`;
+                    // ปรับ colspan จาก 5 เป็น 4 ให้ตรงกับตารางใหม่
+                    tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-red-500 font-medium">ไม่พบประวัติการรักษา</td></tr>`;
                     return;
                 }
 
@@ -891,13 +887,15 @@
                 historyData.forEach((r, idx) => {
                     html += `
                         <tr class="hover:bg-slate-50 border-b border-slate-100">
-                            <td class="p-3"><b>${r.Timestamp}</b><br><span class="text-xs text-slate-500">${r.RecordID}</span></td>
-                            <td class="p-3"><b>${r.HN}</b><br><span class="text-xs text-slate-500">${r.PatientName || '-'}</span></td>
+                            <td class="p-3 text-center">
+                                <button onclick="loadRecordToEdit(${idx})" class="px-3 py-1.5 bg-slate-800 text-white rounded text-xs hover:bg-slate-900 shadow transition whitespace-nowrap">ดึงมาคำนวณซ้ำ</button>
+                            </td>
+                            <td class="p-3">
+                                <div class="font-bold text-slate-800 text-base">${r.PatientName || 'ไม่ระบุชื่อ'}</div>
+                                <div class="text-xs text-slate-500">HN: ${r.HN}</div>
+                            </td>
                             <td class="p-3 text-teal-600 font-medium">${r.ServiceType}</td>
                             <td class="p-3 text-right font-bold text-slate-800">฿${Number(r.TotalAmount).toLocaleString()}</td>
-                            <td class="p-3 text-center">
-                                <button onclick="loadRecordToEdit(${idx})" class="px-3 py-1.5 bg-slate-800 text-white rounded text-xs hover:bg-slate-900 shadow transition">ดึงมาคำนวณซ้ำ</button>
-                            </td>
                         </tr>
                     `;
                 });
