@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LaserCost 1.07</title>
+    <title>ระบบประเมินค่ารักษาพยาบาล 1.08</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -537,12 +537,18 @@
                 </div>
             `;
 
+            // อัปเดตโครงสร้างหมวดหมู่ทั้งหมด 12 หมวด
             const categoriesInfo = [
                 { id: 'cat-3', name: '3. หัตถการ', allowCustom: true },
                 { id: 'cat-4', name: '4. ค่ายา', allowCustom: true },
                 { id: 'cat-5', name: '5. ค่าเวชภัณฑ์', allowCustom: false },
                 { id: 'cat-6', name: '6. ค่าชิ้นเนื้อ', allowCustom: false },
-                { id: 'cat-7', name: '7. อื่นๆ', allowCustom: true }
+                { id: 'cat-8', name: '7. ค่าห้อง Admit', allowCustom: true },
+                { id: 'cat-9', name: '8. ค่าห้องผ่าตัด', allowCustom: true },
+                { id: 'cat-10', name: '9. ค่าเซตผ่าตัด', allowCustom: true },
+                { id: 'cat-11', name: '10. ค่าดมยา', allowCustom: true },
+                { id: 'cat-12', name: '11. DF แพทย์ดมยา', allowCustom: true },
+                { id: 'cat-7', name: '12. อื่นๆ', allowCustom: true }
             ];
 
             categoriesInfo.forEach(cat => {
@@ -550,7 +556,8 @@
                 
                 if (cat.id === 'cat-3') {
                     items.sort((a, b) => String(a.ItemCode).localeCompare(String(b.ItemCode), 'th'));
-                } else if (cat.id === 'cat-4' || cat.id === 'cat-5') {
+                } else {
+                    // หมวดที่เหลือเรียงตามชื่อไอเทม
                     items.sort((a, b) => String(a.ItemName).localeCompare(String(b.ItemName), 'th'));
                 }
 
@@ -833,7 +840,9 @@
             Swal.fire({ title: 'กำลังบันทึกข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
             const total = Object.values(selectedItems).reduce((sum, item) => sum + (item.price * item.qty), 0);
-            const fullNote = note + (cat7NoteText ? ` | [หมวด 7]: ${cat7NoteText}` : '');
+            
+            // ปรับแก้ข้อความจาก [หมวด 7] เป็น [หมวดอื่นๆ] เพื่อป้องกันการสับสน
+            const fullNote = note + (cat7NoteText ? ` | [หมวดอื่นๆ]: ${cat7NoteText}` : '');
             
             const payload = {
                 action: 'saveRecord',
@@ -878,7 +887,6 @@
                 
                 const tbody = document.getElementById('historyTableBody');
                 if (historyData.length === 0) {
-                    // ปรับ colspan จาก 5 เป็น 4 ให้ตรงกับตารางใหม่
                     tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-red-500 font-medium">ไม่พบประวัติการรักษา</td></tr>`;
                     return;
                 }
@@ -915,6 +923,10 @@
             let rawNote = record.Notes || '';
             if(rawNote.includes(' | [หมวด 7]: ')) {
                 const parts = rawNote.split(' | [หมวด 7]: ');
+                document.getElementById('patientNote').value = parts[0];
+                cat7NoteText = parts[1] || '';
+            } else if(rawNote.includes(' | [หมวดอื่นๆ]: ')) {
+                const parts = rawNote.split(' | [หมวดอื่นๆ]: ');
                 document.getElementById('patientNote').value = parts[0];
                 cat7NoteText = parts[1] || '';
             } else {
