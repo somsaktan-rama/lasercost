@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบประเมินค่ารักษาพยาบาล 1.08</title>
+    <title>ระบบประเมินค่ารักษาพยาบาล 1.09</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -281,7 +281,7 @@
                     <thead>
                         <tr class="bg-slate-100 text-slate-700 text-xs border-b border-slate-200">
                             <th class="py-2 px-3">รายการ</th>
-                            <th class="py-2 px-3 text-center">จำนวน</th>
+                            <th class="py-2 px-3 text-center">จำนวน/ชม.</th>
                             <th class="py-2 px-3 text-right">ราคา/หน่วย</th>
                             <th class="py-2 px-3 text-right">รวม (บาท)</th>
                         </tr>
@@ -537,7 +537,6 @@
                 </div>
             `;
 
-            // อัปเดตโครงสร้างหมวดหมู่ทั้งหมด 12 หมวด
             const categoriesInfo = [
                 { id: 'cat-3', name: '3. หัตถการ', allowCustom: true },
                 { id: 'cat-4', name: '4. ค่ายา', allowCustom: true },
@@ -557,7 +556,6 @@
                 if (cat.id === 'cat-3') {
                     items.sort((a, b) => String(a.ItemCode).localeCompare(String(b.ItemCode), 'th'));
                 } else {
-                    // หมวดที่เหลือเรียงตามชื่อไอเทม
                     items.sort((a, b) => String(a.ItemName).localeCompare(String(b.ItemName), 'th'));
                 }
 
@@ -574,11 +572,20 @@
                 if (selectedInCat.length > 0) {
                     html += `<div class="space-y-2 mb-4">`;
                     selectedInCat.forEach(sel => {
+                        let rowTotal = sel.price * sel.qty;
+                        let priceDisplay = `฿${sel.price.toLocaleString()}`;
+                        
+                        // กฎพิเศษสำหรับ DF แพทย์ดมยา (cat-12)
+                        if (sel.catId === 'cat-12') {
+                            rowTotal = 4000 + (sel.qty > 1 ? (sel.qty - 1) * 2000 : 0);
+                            priceDisplay = `1 ชม.แรก 4,000 | ถัดไป 2,000`;
+                        }
+
                         html += `
-                            <div class="flex justify-between items-center bg-teal-50/50 p-2 rounded-lg border border-teal-100">
+                            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center bg-teal-50/50 p-3 rounded-lg border border-teal-100 gap-2">
                                 <div class="flex-grow">
                                     <div class="text-sm font-medium text-slate-800">${sel.name} ${sel.isCustom ? '<span class="text-[10px] bg-amber-100 text-amber-700 px-1 rounded ml-1">นอกตาราง</span>' : ''}</div>
-                                    <div class="text-xs text-teal-600 font-bold">฿${sel.price.toLocaleString()}</div>
+                                    <div class="text-xs text-teal-600 font-bold mt-0.5">${priceDisplay} <span class="text-slate-500 ml-1 font-normal">(รวม: ฿${rowTotal.toLocaleString()})</span></div>
                                 </div>
                                 <div class="flex items-center space-x-2 shrink-0">
                                     <button onclick="updateQty('${sel.itemId}', '${sel.name}', ${sel.price}, -1, ${sel.isCustom})" class="w-6 h-6 bg-white border border-slate-300 rounded text-slate-600 shadow-sm font-bold flex items-center justify-center">-</button>
@@ -598,7 +605,10 @@
                     <div class="flex flex-col sm:flex-row gap-2">
                         <select id="select-${cat.id}" class="flex-grow bg-white border border-slate-300 text-slate-700 text-sm rounded-lg p-2 outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
                             <option value="">-- เลือกรายการเพื่อเพิ่ม --</option>
-                            ${items.map(item => `<option value="${item.ItemCode}">[${item.ItemCode}] ${item.ItemName} (฿${getPriceByType(item)})</option>`).join('')}
+                            ${items.map(item => {
+                                const priceText = cat.id === 'cat-12' ? '1 ชม.แรก 4,000, ถัดไป 2,000' : `฿${getPriceByType(item)}`;
+                                return `<option value="${item.ItemCode}">[${item.ItemCode}] ${item.ItemName} (${priceText})</option>`;
+                            }).join('')}
                         </select>
                         <button onclick="addItemFromDropdown('${cat.id}')" class="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-900 transition flex justify-center items-center gap-1 shadow-sm shrink-0">
                             <i data-lucide="plus" class="w-4 h-4"></i> เพิ่ม
@@ -728,14 +738,23 @@
             let html = '';
 
             Object.values(selectedItems).forEach(item => {
-                const rowTotal = item.price * item.qty;
+                let rowTotal = item.price * item.qty;
+                let priceText = `฿${item.price.toLocaleString()} ${item.qty > 1 ? 'x '+item.qty : ''}`;
+                
+                // กฎพิเศษสำหรับ DF แพทย์ดมยา (cat-12)
+                if (item.catId === 'cat-12') {
+                    rowTotal = 4000 + (item.qty > 1 ? (item.qty - 1) * 2000 : 0);
+                    priceText = `1 ชม.แรก 4k, ถัดไป 2k/ชม. (${item.qty} ชม.)`;
+                }
+
                 total += rowTotal;
                 count += item.qty;
+                
                 html += `
                     <div class="py-1.5 flex justify-between items-start">
                         <div class="flex-grow pr-2">
                             <div class="text-xs font-semibold text-slate-800 leading-tight">${item.name}</div>
-                            <div class="text-[10px] text-slate-500">฿${item.price.toLocaleString()} ${item.qty > 1 ? 'x '+item.qty : ''}</div>
+                            <div class="text-[10px] text-slate-500">${priceText}</div>
                         </div>
                         <div class="text-right text-xs font-bold text-slate-900 shrink-0">
                             ฿${rowTotal.toLocaleString()}
@@ -839,9 +858,14 @@
 
             Swal.fire({ title: 'กำลังบันทึกข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
-            const total = Object.values(selectedItems).reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const total = Object.values(selectedItems).reduce((sum, item) => {
+                // คำนวณยอดรวมที่แท้จริงเพื่อบันทึกลง DB (รวมกฎ cat-12)
+                if (item.catId === 'cat-12') {
+                    return sum + 4000 + (item.qty > 1 ? (item.qty - 1) * 2000 : 0);
+                }
+                return sum + (item.price * item.qty);
+            }, 0);
             
-            // ปรับแก้ข้อความจาก [หมวด 7] เป็น [หมวดอื่นๆ] เพื่อป้องกันการสับสน
             const fullNote = note + (cat7NoteText ? ` | [หมวดอื่นๆ]: ${cat7NoteText}` : '');
             
             const payload = {
@@ -964,13 +988,21 @@
             let tbody = '';
             let total = 0;
             Object.values(selectedItems).forEach(item => {
-                const rowTotal = item.price * item.qty;
+                let rowTotal = item.price * item.qty;
+                let pricePerUnit = `฿${item.price.toLocaleString()}`;
+                
+                // กฎพิเศษสำหรับ DF แพทย์ดมยา (cat-12)
+                if (item.catId === 'cat-12') {
+                    rowTotal = 4000 + (item.qty > 1 ? (item.qty - 1) * 2000 : 0);
+                    pricePerUnit = `4,000 / 2,000`;
+                }
+
                 total += rowTotal;
                 tbody += `
                     <tr>
                         <td class="py-2 px-3">${item.name}</td>
                         <td class="py-2 px-3 text-center">${item.qty}</td>
-                        <td class="py-2 px-3 text-right">฿${item.price.toLocaleString()}</td>
+                        <td class="py-2 px-3 text-right">${pricePerUnit}</td>
                         <td class="py-2 px-3 text-right font-medium">฿${rowTotal.toLocaleString()}</td>
                     </tr>
                 `;
